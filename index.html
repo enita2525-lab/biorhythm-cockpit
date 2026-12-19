@@ -475,6 +475,16 @@
 
         <!-- 3-Gauge Dashboard -->
         <div id="race-3gauges" class="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums"></div>
+
+        <!-- Performance & Durability Target KPI Board (5 Metrics) -->
+        <div id="race-perf-targets-wrap" class="space-y-2 hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-sky-300">⚡ パフォーマンス・耐疲労目標 KPI</span>
+            <span class="text-[10px] text-slate-400">設定FTP・目標体重・直近ライドと自動比較</span>
+          </div>
+          <div id="race-perf-targets" class="grid grid-cols-2 sm:grid-cols-5 gap-2 tabular-nums"></div>
+        </div>
+
         <div id="race-taper-banner" class="hidden p-3 rounded-xl border text-xs font-bold"></div>
       </div>
 
@@ -847,6 +857,36 @@
             <input type="number" step="0.1" id="rm-in-wkg" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white tabular-nums" />
           </div>
         </div>
+
+        <!-- Performance & Durability Target Fields -->
+        <div class="pt-2 border-t border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-sky-300">⚡ パフォーマンス・耐疲労目標（任意）</span>
+            <span class="text-[10px] text-slate-400">Aレースボード＆ライド適合評価に連動</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="space-y-1">
+              <label class="font-bold text-slate-300">目標FTP (W)</label>
+              <input type="number" step="1" id="rm-in-ftp" placeholder="例: 205" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-sky-400" />
+            </div>
+            <div class="space-y-1">
+              <label class="font-bold text-slate-300">疲労後5分パワー (W)</label>
+              <input type="number" step="1" id="rm-in-f5m" placeholder="例: 225" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-sky-400" />
+            </div>
+            <div class="space-y-1">
+              <label class="font-bold text-slate-300">疲労後1分パワー (W)</label>
+              <input type="number" step="1" id="rm-in-f1m" placeholder="例: 310" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-sky-400" />
+            </div>
+            <div class="space-y-1">
+              <label class="font-bold text-slate-300">目標 Pw:Hr (%以下)</label>
+              <input type="number" step="0.1" id="rm-in-pwhr" placeholder="例: 5.0" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-emerald-300 font-bold tabular-nums focus:outline-none focus:border-sky-400" />
+            </div>
+            <div class="space-y-1 col-span-2 sm:col-span-2">
+              <label class="font-bold text-slate-300">2時間半のNP (W)</label>
+              <input type="number" step="1" id="rm-in-np2h30" placeholder="例: 165" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-pink-300 font-bold tabular-nums focus:outline-none focus:border-sky-400" />
+            </div>
+          </div>
+        </div>
       </div>
       <div class="p-4 border-t border-slate-800 flex gap-2 bottom-nav-safe">
         <button id="rm-btn-delete" onclick="deleteCurrentRace()" class="hidden px-4 py-3 rounded-xl bg-rose-950/70 border border-rose-700 text-rose-300 font-bold text-xs">削除</button>
@@ -905,6 +945,8 @@
 
     function loadJSON(k, fb) { try { const r = localStorage.getItem(k); if (r) return JSON.parse(r); } catch (_) {} return fb; }
     function saveJSON(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+    function parseOptFloat(id) { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; }
+    function parseOptInt(id) { const v = parseInt(document.getElementById(id).value, 10); return isNaN(v) ? null : v; }
 
     function formatDateISO(dt) {
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
@@ -937,7 +979,7 @@
       wxCfg: loadJSON(STORE.WX_CFG, { city: '白山市', lat: 36.514, lon: 136.565, sensitivity: 'mid' }),
       weather: null,
       cycleCfg: loadJSON(STORE.CYCLE_CFG, {
-        lastStart: addDaysISO(TODAY_REAL, -22), // Default Late Luteal (Day 23) to showcase compound alert
+        lastStart: addDaysISO(TODAY_REAL, -22),
         cycleLen: 28,
         lutealLen: 14
       }),
@@ -948,8 +990,16 @@
       activities: [],
       icuRaces: [],
       manualRaces: loadJSON(STORE.MANUAL_RACES, [
-        { id: 'm_1', source: 'manual', name: '富士ヒルクライム 女子', date: addDaysISO(TODAY_REAL, 165), priority: 'A', discipline: 'ヒルクライム', targetWeight: 51.0, targetCtl: 78, targetWkg: 3.9 },
-        { id: 'm_2', source: 'manual', name: '東海シクロクロス 女子', date: addDaysISO(TODAY_REAL, 24), priority: 'B', discipline: 'シクロクロス(CX)', targetWeight: 52.0, targetCtl: 70, targetWkg: 3.7 }
+        {
+          id: 'm_1', source: 'manual', name: '富士ヒルクライム 女子', date: addDaysISO(TODAY_REAL, 165),
+          priority: 'A', discipline: 'ヒルクライム', targetWeight: 51.0, targetCtl: 78, targetWkg: 3.9,
+          targetFtp: 205, targetFatigued5m: 225, targetFatigued1m: 310, targetPwhr: 5.0, targetNp2h30: 165
+        },
+        {
+          id: 'm_2', source: 'manual', name: '東海シクロクロス 女子', date: addDaysISO(TODAY_REAL, 24),
+          priority: 'B', discipline: 'シクロクロス(CX)', targetWeight: 52.0, targetCtl: 70, targetWkg: 3.7,
+          targetFtp: 195, targetFatigued5m: 215, targetFatigued1m: 320, targetPwhr: 5.0, targetNp2h30: 155
+        }
       ]),
       raceSupps: loadJSON(STORE.RACE_SUPPS, {}),
       calYear: new Date().getFullYear(),
@@ -991,7 +1041,6 @@
       }
       const next12Drop = +(minNext12 - pNow).toFixed(1);
 
-      // Alert Level
       let level = '安定', tone = 'ok', severityRank = 0;
       if (delta6h <= -6 || delta24h <= -10 || next12Drop <= -6) {
         level = '爆弾警戒'; tone = 'danger'; severityRank = 3;
@@ -1024,7 +1073,6 @@
         const press = data.hourly.pressure_msl || [];
         const temps = data.hourly.temperature_2m || [];
 
-        // Locate current hour index
         const nowStr = data.current?.time ? data.current.time.slice(0, 13) : new Date().toISOString().slice(0, 13);
         let idx = times.findIndex(t => t.startsWith(nowStr));
         if (idx < 0) idx = Math.min(24, Math.floor(times.length / 2));
@@ -1041,7 +1089,6 @@
         const tempYest = temps[Math.max(0, idx - 24)] ?? tempNow;
         const tempDiffYest = +(tempNow - tempYest).toFixed(1);
 
-        // Today's diurnal temp range
         const todayPrefix = times[idx].slice(0, 10);
         const todayTemps = temps.filter((_, i) => times[i].startsWith(todayPrefix));
         const diurnalRange = todayTemps.length ? +(Math.max(...todayTemps) - Math.min(...todayTemps)).toFixed(1) : 6.0;
@@ -1178,7 +1225,9 @@
         const evs = await eRes.json(), cats = { RACE_A: 'A', RACE_B: 'B', RACE_C: 'C' };
         icuRaces = (Array.isArray(evs) ? evs : []).filter(e => cats[e.category]).map(e => ({
           id: `icu_${e.id}`, source: 'icu', name: e.name || 'Race', date: (e.start_date_local || '').slice(0, 10),
-          priority: cats[e.category], discipline: 'ロード長距離', targetWeight: state.goalWeight, targetCtl: null, targetWkg: null
+          priority: cats[e.category], discipline: 'ロード長距離', targetWeight: state.goalWeight,
+          targetCtl: null, targetWkg: null,
+          targetFtp: null, targetFatigued5m: null, targetFatigued1m: null, targetPwhr: null, targetNp2h30: null
         })).filter(r => r.date);
       }
       wellness.sort((a, b) => a.id.localeCompare(b.id));
@@ -1268,7 +1317,7 @@
       if (sev >= 4) axReds = { key: '周期・RED-S', status: '症状強', tone: 'danger', score: 8, detail: `症状 ${sev}/5` };
       else if (sev >= 2 || isMenstrual) axReds = { key: '周期・RED-S', status: isMenstrual ? '鉄・栄養重視' : '軽度症状', tone: 'warn', score: 18, detail: `症状 ${sev}/5` };
 
-      // Axis 5: 気象・気圧ストレス (Weight adjusted by sensitivity: low/mid/high)
+      // Axis 5: 気象・気圧ストレス
       const sensMult = state.wxCfg.sensitivity === 'high' ? 1.5 : (state.wxCfg.sensitivity === 'low' ? 0.5 : 1.0);
       const wxPenalty = Math.round(wx.severityRank * 6 * sensMult);
       const axWx = {
@@ -1276,7 +1325,6 @@
         detail: `6h ${wx.delta6h >= 0 ? '+' : ''}${wx.delta6h}hPa / 先12h ${wx.next12Drop}hPa`
       };
 
-      // Compound Cycle x Pressure Alert
       const isCompoundAlert = cyc.isLateLutealOrMenstrual && wx.severityRank >= 1;
       const compoundText = isCompoundAlert
         ? `${cyc.label}（水分貯留・内耳リンパ浮腫傾向）と気圧低下（6h ${wx.delta6h}hPa / 先12h ${wx.next12Drop}hPa）が重複しています。片頭痛・むくみ・倦怠感が出やすいため、無理な高強度は避け、マグネシウム・電解質補給と首肩の除圧を優先してください。`
@@ -1387,7 +1435,6 @@
       const cad = streams.cadence ? streams.cadence.map(v => Number(v || 0)) : null;
       const n = w.length, mid = Math.floor(n / 2);
 
-      // W'bal, >FTP kJ, matches
       const wpMax = 14000; let curWp = wpMax, minWpPct = 100, aboveFtpJ = 0, matches = 0, surgeSec = 0;
       const wbalPct = [];
       for (let i = 0; i < n; i++) {
@@ -1411,7 +1458,6 @@
       const h1 = half(0, mid), h2 = half(mid, n);
       const efRetention = (h1.ef && h2.ef) ? +(h2.ef / h1.ef * 100).toFixed(1) : null;
 
-      // kJ blocks
       const totalKj = Math.round(w.reduce((s, v) => s + v, 0) / 1000);
       const step = Math.max(100, Math.round(totalKj / 4));
       const kjBlocks = []; let cumJ = 0, bStart = 0, bIdx = 1;
@@ -1482,18 +1528,32 @@
       }).filter(r => r.daysLeft >= 0).sort((a, b) => a.date.localeCompare(b.date));
     }
 
+    function formatRacePerfSummary(r) {
+      const parts = [];
+      if (r.targetFtp != null) parts.push(`FTP ${r.targetFtp}W`);
+      if (r.targetFatigued5m != null) parts.push(`疲労後5m ${r.targetFatigued5m}W`);
+      if (r.targetFatigued1m != null) parts.push(`疲労後1m ${r.targetFatigued1m}W`);
+      if (r.targetPwhr != null) parts.push(`Pw:Hr ≤${r.targetPwhr}%`);
+      if (r.targetNp2h30 != null) {
+        const refFtp = r.targetFtp || state.ftp;
+        const estIf = refFtp ? (r.targetNp2h30 / refFtp).toFixed(2) : '--';
+        parts.push(`2.5h NP ${r.targetNp2h30}W (IF ${estIf})`);
+      }
+      return parts.join(' / ');
+    }
+
     function buildGeminiBriefing() {
       const cond = computeConditioning(), e = cond.e, wx = cond.wx;
       const races = getUpcomingRaces(), primaryA = races.find(r => r.priority === 'A') || races[0];
       const acts = state.activities.filter(a => !isStravaRestricted(a)).slice(0, 5);
 
-      let md = `以下の女性アスリート向け最新データ（RingConn＋周期補正＋リアルタイム気圧/気象）をもとに、①今日のトレーニング強度判断、②周期(${cond.cyc.label})×気象(${wx.level})・睡眠・鉄/RED-S観点のアドバイス、③直近ライドの質評価、④ターゲットレース逆算とレース当日の周期対策を簡潔にアドバイスしてください。\n\n`;
+      let md = `以下の女性アスリート向け最新データ（RingConn＋周期補正＋リアルタイム気圧/気象）をもとに、①今日のトレーニング強度判断、②周期(${cond.cyc.label})×気象(${wx.level})・睡眠・鉄/RED-S観点のアドバイス、③直近ライドの質評価、④ターゲットレース目標（FTP・疲労後パワー・Pw:Hr・2.5h NP）逆算と当日周期対策を簡潔にアドバイスしてください。\n\n`;
       md += `## 1. コンディション & 周期・気象補正 (${TODAY_REAL})\n`;
       md += `- **判定**: ${cond.title} (Readiness ${cond.score}/100)\n`;
       md += `- **周期・RingConn**: ${cond.cyc.label} (Day ${cond.cyc.day}/${cond.cyc.cycleLen}) | 皮膚温偏差 ${e.temp != null ? (e.temp >= 0 ? '+' : '') + e.temp.toFixed(2) + '℃' : '--'} | 症状 ${e.severity}/5 (${(e.tags || []).join('・') || 'なし'})\n`;
       md += `- **気象・気圧 (${wx.city})**: ${wx.wmoText} ${wx.tempNow}℃ (前日比${wx.tempDiffYest >= 0 ? '+' : ''}${wx.tempDiffYest}℃ / 日較差${wx.diurnalRange}℃ / 湿度${wx.humNow}%) | 気圧 ${wx.pNow}hPa (6h: ${wx.delta6h >= 0 ? '+' : ''}${wx.delta6h}hPa / 24h: ${wx.delta24h >= 0 ? '+' : ''}${wx.delta24h}hPa / 先12h最大低下: ${wx.next12Drop}hPa) [**${wx.level}**]\n`;
       if (cond.isCompoundAlert) md += `- **⚠️ 周期×低気圧 複合警戒**: ${cond.compoundText}\n`;
-      md += `- **自律神経・睡眠・負荷**: HRV ${e.hrv ?? '--'}ms / RHR ${e.rhr ?? '--'}bpm / 睡眠 ${fmtHM(e.sleepH)} (Sc ${e.sleepScore ?? '--'}) | CTL ${e.ctl ?? '--'} / Form ${e.form ?? '--'} | 7日平均体重 ${e.weightAvg7 ?? '--'}kg\n\n`;
+      md += `- **自律神経・睡眠・負荷**: HRV ${e.hrv ?? '--'}ms / RHR ${e.rhr ?? '--'}bpm / 睡眠 ${fmtHM(e.sleepH)} (Sc ${e.sleepScore ?? '--'}) | 設定FTP ${state.ftp}W / CTL ${e.ctl ?? '--'} / Form ${e.form ?? '--'} | 7日平均体重 ${e.weightAvg7 ?? '--'}kg\n\n`;
       md += `## 2. 直近の有効アクティビティ (最大5件)\n`;
       acts.forEach(a => {
         const m = analyzeActivity(a);
@@ -1501,8 +1561,11 @@
         md += `- [Grade ${m.grade}] ${(a.start_date_local || '').slice(0, 10)} | ${a.name} | NP ${m.np ?? '--'}W (VI ${m.vi ?? '--'}) / HR ${m.avgHR ?? '--'} / EF ${m.ef ?? '--'} / Pw:HR ${m.pwhr ?? '--'}% / TSS ${m.tss ?? '--'} / ${m.kj ?? '--'}kJ | TiZ: ${tiz}\n`;
       });
       if (primaryA) {
+        const perfStr = formatRacePerfSummary(primaryA);
         md += `\n## 3. ターゲットレース & 当日周期予測\n`;
         md += `- [${primaryA.priority}] ${primaryA.name} (${primaryA.date} / 残${primaryA.daysLeft}日 / ${primaryA.phase.label})\n`;
+        md += `- **基本目標**: 目標体重 ${primaryA.targetWeight ?? state.goalWeight}kg / 目標CTL ${primaryA.targetCtl ?? '--'} / 目標W/kg ${primaryA.targetWkg ?? '--'}\n`;
+        if (perfStr) md += `- **パフォーマンス・耐疲労目標**: ${perfStr}\n`;
         md += `- **レース当日周期予測**: **${primaryA.raceCycle.label} (Day ${primaryA.raceCycle.day}/${primaryA.raceCycle.cycleLen})** — ${primaryA.raceCycle.raceAdvice}\n`;
       }
       return md;
@@ -1583,7 +1646,6 @@
       document.getElementById('verdict-action-box').className = `p-3.5 rounded-xl border flex items-start gap-2.5 ${vCls[cond.verdict]}`;
       document.getElementById('verdict-action').textContent = cond.action;
 
-      // Weather Card
       document.getElementById('wx-loc-label').textContent = `📍 ${wx.city}`;
       const wxB = document.getElementById('wx-alert-badge');
       wxB.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${TONE_CLS[wx.tone]}`;
@@ -1599,7 +1661,6 @@
       const sensMap = { low: '低', mid: '中', high: '高' };
       document.getElementById('wx-sens-lbl').textContent = `気象感受性: ${sensMap[state.wxCfg.sensitivity] || '中'}`;
 
-      // 48h Pressure Chart with Vertical "Now" Line Plugin
       if (typeof Chart !== 'undefined') {
         if (state.charts.p48) state.charts.p48.destroy();
         const nowLinePlugin = {
@@ -1635,7 +1696,6 @@
         });
       }
 
-      // Biorhythm Card
       const pb = document.getElementById('bio-phase-badge');
       pb.className = `px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${cond.cyc.badgeCls}`;
       pb.textContent = cond.cyc.label;
@@ -1644,7 +1704,6 @@
       document.getElementById('bio-sym-score').textContent = `${e.severity ?? 0} / 5`;
       document.getElementById('bio-adjust-note').textContent = cond.cyc.adjustNote;
 
-      // Target Race Mini
       if (primaryA) {
         document.getElementById('today-race-name').textContent = `[${primaryA.priority}] ${primaryA.name}`;
         document.getElementById('today-race-countdown').textContent = `残 ${primaryA.daysLeft}日 (${primaryA.weeksLeft}週)`;
@@ -1753,6 +1812,7 @@
     }
 
     function renderRacesTab(cond, races, p) {
+      const perfWrap = document.getElementById('race-perf-targets-wrap');
       if (p) {
         document.getElementById('race-top-name').textContent = p.name;
         document.getElementById('race-top-sub').textContent = `${p.date} ・ ${p.discipline} ・ 目標 ${p.targetWeight ?? state.goalWeight}kg / CTL ${p.targetCtl ?? 80}`;
@@ -1770,7 +1830,9 @@
         const wDiff = Math.max(0, +(wAvg - tW).toFixed(2)), kgWk = +(wDiff / p.weeksExact).toFixed(2), pctWk = +(kgWk / wAvg * 100).toFixed(2);
         const wTone = pctWk > 0.7 ? 'danger' : (pctWk > 0.5 ? 'warn' : 'ok');
         const tCtl = p.targetCtl || 80, ctlPct = cond.e.ctl ? Math.min(100, Math.round(cond.e.ctl / tCtl * 100)) : 0;
-        const curWkg = +(state.ftp / wAvg).toFixed(2), tWkg = p.targetWkg || +(state.ftp / tW).toFixed(2), wkgPct = Math.min(100, Math.round(curWkg / tWkg * 100));
+        const curWkg = +(state.ftp / wAvg).toFixed(2);
+        const tWkg = p.targetWkg || (p.targetFtp ? +(p.targetFtp / tW).toFixed(2) : +(state.ftp / tW).toFixed(2));
+        const wkgPct = Math.min(100, Math.round(curWkg / tWkg * 100));
 
         document.getElementById('race-3gauges').innerHTML = `
           <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
@@ -1789,22 +1851,80 @@
             <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-400" style="width:${wkgPct}%"></div></div>
           </div>`;
 
+        // 5-Metric Performance & Durability KPI Board
+        const hasPerf = [p.targetFtp, p.targetFatigued5m, p.targetFatigued1m, p.targetPwhr, p.targetNp2h30].some(v => v != null);
+        if (hasPerf) {
+          const refFtp = p.targetFtp || state.ftp;
+          const ftpDiff = p.targetFtp != null ? state.ftp - p.targetFtp : null;
+          const recentPwhrAct = state.activities.find(a => !isStravaRestricted(a) && a.decoupling != null);
+          const recentPwhr = recentPwhrAct ? +Number(recentPwhrAct.decoupling).toFixed(1) : null;
+          const pwhrOk = (p.targetPwhr != null && recentPwhr != null) ? recentPwhr <= p.targetPwhr : null;
+          const npIf = (p.targetNp2h30 != null && refFtp) ? +(p.targetNp2h30 / refFtp).toFixed(2) : null;
+          const npIfTone = npIf == null ? 'text-slate-400' : (npIf > 0.85 ? 'text-amber-300' : 'text-emerald-300');
+
+          document.getElementById('race-perf-targets').innerHTML = `
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
+              <div class="text-[10px] text-slate-400">目標FTP</div>
+              <div class="text-sm font-extrabold text-white">${p.targetFtp != null ? p.targetFtp + ' W' : '--'}</div>
+              <div class="text-[10px] ${ftpDiff != null && ftpDiff >= 0 ? 'text-emerald-300' : 'text-sky-300'}">${p.targetFtp != null ? `現在比 ${ftpDiff >= 0 ? '+' : ''}${ftpDiff}W (${(p.targetFtp / tW).toFixed(2)}W/kg)` : '未設定'}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
+              <div class="text-[10px] text-slate-400">疲労後5分パワー</div>
+              <div class="text-sm font-extrabold text-sky-300">${p.targetFatigued5m != null ? p.targetFatigued5m + ' W' : '--'}</div>
+              <div class="text-[10px] text-slate-400">${p.targetFatigued5m != null ? `${(p.targetFatigued5m / tW).toFixed(2)}W/kg / ${Math.round(p.targetFatigued5m / refFtp * 100)}%FTP` : '未設定'}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
+              <div class="text-[10px] text-slate-400">疲労後1分パワー</div>
+              <div class="text-sm font-extrabold text-pink-300">${p.targetFatigued1m != null ? p.targetFatigued1m + ' W' : '--'}</div>
+              <div class="text-[10px] text-slate-400">${p.targetFatigued1m != null ? `${(p.targetFatigued1m / tW).toFixed(2)}W/kg / ${Math.round(p.targetFatigued1m / refFtp * 100)}%FTP` : '未設定'}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
+              <div class="text-[10px] text-slate-400">目標 Pw:Hr</div>
+              <div class="text-sm font-extrabold text-emerald-300">${p.targetPwhr != null ? '≤ ' + p.targetPwhr.toFixed(1) + '%' : '--'}</div>
+              <div class="text-[10px] ${pwhrOk === true ? 'text-emerald-300' : (pwhrOk === false ? 'text-amber-300' : 'text-slate-400')}">${recentPwhr != null ? `直近実績 ${recentPwhr}%` : '直近データなし'}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1 col-span-2 sm:col-span-1">
+              <div class="text-[10px] text-slate-400">2時間半のNP</div>
+              <div class="text-sm font-extrabold text-amber-300">${p.targetNp2h30 != null ? p.targetNp2h30 + ' W' : '--'}</div>
+              <div class="text-[10px] ${npIfTone}">${npIf != null ? `想定IF ${npIf} (${(p.targetNp2h30 / tW).toFixed(2)}W/kg)` : '未設定'}</div>
+            </div>`;
+          perfWrap.classList.remove('hidden');
+        } else {
+          perfWrap.classList.add('hidden');
+        }
+
         const tb = document.getElementById('race-taper-banner');
         if (p.daysLeft <= 14) {
           tb.className = `p-3 rounded-xl border text-xs font-bold ${cond.e.form >= 5 ? TONE_CLS.ok : TONE_CLS.warn}`;
           tb.textContent = cond.e.form >= 5 ? `⏱ テーパリング順調（Form +${cond.e.form}）` : `⏱ 疲労抜き期間：ボリュームを40–60%落とし強度のみ維持（現在Form ${cond.e.form ?? '--'}）`;
           tb.classList.remove('hidden');
         } else tb.classList.add('hidden');
+      } else {
+        perfWrap.classList.add('hidden');
       }
 
-      document.getElementById('races-list').innerHTML = races.map(r => `
+      document.getElementById('races-list').innerHTML = races.map(r => {
+        const perfTags = [
+          r.targetFtp != null ? `FTP ${r.targetFtp}W` : null,
+          r.targetFatigued5m != null ? `疲労5m ${r.targetFatigued5m}W` : null,
+          r.targetFatigued1m != null ? `疲労1m ${r.targetFatigued1m}W` : null,
+          r.targetPwhr != null ? `Pw:Hr ≤${r.targetPwhr}%` : null,
+          r.targetNp2h30 != null ? `2.5h NP ${r.targetNp2h30}W` : null
+        ].filter(Boolean);
+        return `
         <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800 flex items-center justify-between gap-2">
-          <div class="space-y-0.5 min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap"><span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-pink-500/20 text-pink-300">${r.priority}</span><span class="text-xs font-extrabold text-white truncate">${r.name}</span></div>
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-pink-500/20 text-pink-300">${r.priority}</span>
+              <span class="text-xs font-extrabold text-white truncate">${r.name}</span>
+              <span class="text-[10px] font-bold ${r.source === 'icu' ? 'text-sky-300' : 'text-emerald-300'}">[${r.source === 'icu' ? 'ICU' : '手動'}]</span>
+            </div>
             <div class="text-[11px] text-slate-400 tabular-nums">${r.date} (残${r.daysLeft}日) ・ 当日予測: <strong class="text-pink-300">${r.raceCycle.label}</strong></div>
+            ${perfTags.length ? `<div class="flex flex-wrap gap-1 pt-0.5 tabular-nums">${perfTags.map(t => `<span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700/80 text-[10px] text-sky-200 font-semibold">${t}</span>`).join('')}</div>` : ''}
           </div>
-          <button onclick="openRaceModal('${r.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200 shrink-0">編集</button>
-        </div>`).join('');
+          <button onclick="openRaceModal('${r.id}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 shrink-0">編集</button>
+        </div>`;
+      }).join('');
     }
 
     // =========================================================================
@@ -1915,8 +2035,30 @@
       if (!state.selectedDeep) return;
       const selId = document.getElementById('rm-target-race-select').value;
       const race = getUpcomingRaces().find(r => r.id === selId), d = state.selectedDeep, m = d.base, wx = state.weather || buildFallbackWeather();
+
+      const kpiChecks = [];
+      if (race) {
+        if (race.targetPwhr != null && m.pwhr != null) {
+          const ok = m.pwhr <= race.targetPwhr;
+          kpiChecks.push(`<span class="${ok ? 'text-emerald-300' : 'text-amber-300'}">${ok ? '✓' : '△'} Pw:Hr ${m.pwhr}% (目標 ≤${race.targetPwhr}%)</span>`);
+        }
+        if (race.targetNp2h30 != null && m.np != null) {
+          const pct = Math.round(m.np / race.targetNp2h30 * 100);
+          kpiChecks.push(`<span class="${pct >= 95 ? 'text-emerald-300' : 'text-sky-300'}">NP ${m.np}W / 2.5h目標 ${race.targetNp2h30}W (${pct}%)</span>`);
+        }
+        if (race.targetFatigued5m != null && d.latePeak5m != null) {
+          const pct = Math.round(d.latePeak5m / race.targetFatigued5m * 100);
+          kpiChecks.push(`<span class="${pct >= 95 ? 'text-emerald-300' : 'text-sky-300'}">後半5m ${d.latePeak5m}W / 目標 ${race.targetFatigued5m}W (${pct}%)</span>`);
+        }
+        if (race.targetFatigued1m != null && d.latePeak1m != null) {
+          const pct = Math.round(d.latePeak1m / race.targetFatigued1m * 100);
+          kpiChecks.push(`<span class="${pct >= 95 ? 'text-emerald-300' : 'text-pink-300'}">後半1m ${d.latePeak1m}W / 目標 ${race.targetFatigued1m}W (${pct}%)</span>`);
+        }
+      }
+
       document.getElementById('rm-race-fit-box').innerHTML = `
         <p class="text-slate-200">対象: <strong>${race ? `[${race.priority}] ${race.name} (${race.discipline})` : '一般ロード基準'}</strong></p>
+        ${kpiChecks.length ? `<div class="p-2 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold tabular-nums">${kpiChecks.join('')}</div>` : ''}
         <p class="text-emerald-300">✅ 後半EF維持率 ${d.efRetention ?? '--'}%・VI ${m.vi ?? '--'} で安定したペース配分を実施。</p>
         <p class="text-sky-300">🌤 環境コンテキスト: 現在 ${wx.tempNow}℃ / ${wx.pNow}hPa（${wx.level}）。${wx.tempNow < 8 ? '寒冷時は筋温上昇に時間がかかるためZ1ウォームアップを長めに。' : '発汗・電解質バランスに注意。'}</p>
         <p class="text-amber-300">💡 ${race ? `本番当日は「${race.raceCycle.label}」予測。普段のロング走から同条件の水分・糖質補給を練習しておくと効果的。` : '消費kJに応じた糖質補給で回復を促進してください。'}</p>`;
@@ -1989,8 +2131,11 @@
     }
     function saveRingConnLog() {
       const dt = document.getElementById('rc-date').value || TODAY_REAL;
-      const p = id => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; };
-      state.rcLogs[dt] = { hrv: p('rc-hrv'), rhr: p('rc-rhr'), temp: p('rc-temp'), sleepH: p('rc-sleep'), sleepScore: p('rc-sleep-score'), weight: p('rc-weight'), severity: state.rcSeverity, tags: [...state.rcTags] };
+      state.rcLogs[dt] = {
+        hrv: parseOptFloat('rc-hrv'), rhr: parseOptFloat('rc-rhr'), temp: parseOptFloat('rc-temp'),
+        sleepH: parseOptFloat('rc-sleep'), sleepScore: parseOptFloat('rc-sleep-score'), weight: parseOptFloat('rc-weight'),
+        severity: state.rcSeverity, tags: [...state.rcTags]
+      };
       saveJSON(STORE.RC_LOGS, state.rcLogs); renderAll(); showToast(`${dt} のRingConn朝ログを保存しました`);
     }
 
@@ -2015,11 +2160,21 @@
 
     function openRaceModal(id) {
       const r = id ? getUpcomingRaces().find(x => x.id === id) : null;
-      document.getElementById('rm-edit-id').value = r ? r.id : ''; document.getElementById('rm-edit-source').value = r ? r.source : 'manual';
+      document.getElementById('rm-edit-id').value = r ? r.id : '';
+      document.getElementById('rm-edit-source').value = r ? r.source : 'manual';
       document.getElementById('racem-title').textContent = r ? 'レースを編集' : 'レースを手動追加';
-      document.getElementById('rm-in-name').value = r ? r.name : ''; document.getElementById('rm-in-date').value = r ? r.date : addDaysISO(TODAY_REAL, 60);
-      document.getElementById('rm-in-priority').value = r ? r.priority : 'A'; document.getElementById('rm-in-discipline').value = r ? r.discipline : 'ロード長距離';
-      document.getElementById('rm-in-weight').value = r?.targetWeight ?? state.goalWeight; document.getElementById('rm-in-ctl').value = r?.targetCtl ?? ''; document.getElementById('rm-in-wkg').value = r?.targetWkg ?? '';
+      document.getElementById('rm-in-name').value = r ? r.name : '';
+      document.getElementById('rm-in-date').value = r ? r.date : addDaysISO(TODAY_REAL, 60);
+      document.getElementById('rm-in-priority').value = r ? r.priority : 'A';
+      document.getElementById('rm-in-discipline').value = r ? r.discipline : 'ロード長距離';
+      document.getElementById('rm-in-weight').value = r?.targetWeight ?? state.goalWeight;
+      document.getElementById('rm-in-ctl').value = r?.targetCtl ?? '';
+      document.getElementById('rm-in-wkg').value = r?.targetWkg ?? '';
+      document.getElementById('rm-in-ftp').value = r?.targetFtp ?? '';
+      document.getElementById('rm-in-f5m').value = r?.targetFatigued5m ?? '';
+      document.getElementById('rm-in-f1m').value = r?.targetFatigued1m ?? '';
+      document.getElementById('rm-in-pwhr').value = r?.targetPwhr ?? '';
+      document.getElementById('rm-in-np2h30').value = r?.targetNp2h30 ?? '';
       document.getElementById('rm-btn-delete').classList.toggle('hidden', !r || r.source === 'icu');
       document.getElementById('race-modal').classList.remove('hidden');
     }
@@ -2028,10 +2183,22 @@
       const id = document.getElementById('rm-edit-id').value, src = document.getElementById('rm-edit-source').value;
       const name = document.getElementById('rm-in-name').value.trim(), date = document.getElementById('rm-in-date').value;
       if (!name || !date) return showToast('レース名と開催日を入力してください', true);
-      const obj = { id: id || `m_${Date.now()}`, source: src || 'manual', name, date, priority: document.getElementById('rm-in-priority').value, discipline: document.getElementById('rm-in-discipline').value, targetWeight: parseFloat(document.getElementById('rm-in-weight').value) || null, targetCtl: parseInt(document.getElementById('rm-in-ctl').value, 10) || null, targetWkg: parseFloat(document.getElementById('rm-in-wkg').value) || null };
+      const obj = {
+        id: id || `m_${Date.now()}`, source: src || 'manual', name, date,
+        priority: document.getElementById('rm-in-priority').value,
+        discipline: document.getElementById('rm-in-discipline').value,
+        targetWeight: parseOptFloat('rm-in-weight'),
+        targetCtl: parseOptInt('rm-in-ctl'),
+        targetWkg: parseOptFloat('rm-in-wkg'),
+        targetFtp: parseOptInt('rm-in-ftp'),
+        targetFatigued5m: parseOptInt('rm-in-f5m'),
+        targetFatigued1m: parseOptInt('rm-in-f1m'),
+        targetPwhr: parseOptFloat('rm-in-pwhr'),
+        targetNp2h30: parseOptInt('rm-in-np2h30')
+      };
       if (src === 'icu') { state.raceSupps[id] = obj; saveJSON(STORE.RACE_SUPPS, state.raceSupps); }
       else { state.manualRaces = id ? state.manualRaces.map(x => x.id === id ? obj : x) : [...state.manualRaces, obj]; saveJSON(STORE.MANUAL_RACES, state.manualRaces); }
-      closeRaceModal(); renderAll(); showToast('レースを保存しました');
+      closeRaceModal(); renderAll(); showToast('レース目標を保存しました');
     }
     function deleteCurrentRace() {
       state.manualRaces = state.manualRaces.filter(x => x.id !== document.getElementById('rm-edit-id').value);
