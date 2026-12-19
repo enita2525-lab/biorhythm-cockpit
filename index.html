@@ -111,7 +111,7 @@
   <main class="max-w-5xl mx-auto px-3 sm:px-4 pt-4 pb-safe md:pb-12 space-y-4">
 
     <!-- ========================================================= -->
-    <!-- TAB 1: 今日 (Today - Readiness, Weather & RingConn Log)   -->
+    <!-- TAB 1: 今日 (Today - Readiness, Weather & Quick Log)      -->
     <!-- ========================================================= -->
     <section id="tab-today" class="tab-panel space-y-4">
 
@@ -232,48 +232,32 @@
         <p id="bio-adjust-note" class="p-3 rounded-xl bg-pink-950/25 border border-pink-500/30 text-xs text-slate-200 leading-relaxed"></p>
       </div>
 
-      <!-- RINGCONN MORNING 30-SECOND QUICK LOG -->
+      <!-- STREAMLINED QUICK LOG (NON-HEALTHFIT ITEMS ONLY) -->
       <div class="glass-card rounded-2xl border border-pink-500/30 p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-extrabold text-white">💍 RingConn 朝30秒クイックログ</h3>
-            <p class="text-[11px] text-slate-400">保存するとIntervals.icuデータに即時上書き・補完し判定を更新します</p>
+            <h3 class="text-sm font-extrabold text-white">💍 皮膚温・症状クイックログ</h3>
+            <p class="text-[11px] text-slate-400">HRV・RHR・睡眠・体重はHealthFit同期値を使用。自動連携外の項目のみ入力</p>
           </div>
           <input type="date" id="rc-date" onchange="loadRingConnFormForDate(this.value)" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white tabular-nums" />
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+        <!-- Skin Temp Deviation (Single Input) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center text-xs">
           <div class="space-y-1">
-            <label class="font-bold text-slate-300">RingConn HRV (ms)</label>
-            <input type="number" id="rc-hrv" step="1" placeholder="例: 61" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-pink-400" />
+            <label class="font-bold text-slate-300">RingConn 皮膚温偏差 (℃ / 任意)</label>
+            <input type="number" id="rc-temp" step="0.01" placeholder="例: +0.35（黄体期シフト確認用）" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 font-bold tabular-nums focus:outline-none focus:border-pink-400" />
           </div>
-          <div class="space-y-1">
-            <label class="font-bold text-slate-300">安静心拍 RHR (bpm)</label>
-            <input type="number" id="rc-rhr" step="1" placeholder="例: 50" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-pink-400" />
-          </div>
-          <div class="space-y-1">
-            <label class="font-bold text-slate-300">皮膚温偏差 (℃)</label>
-            <input type="number" id="rc-temp" step="0.01" placeholder="例: +0.35" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 font-bold tabular-nums focus:outline-none focus:border-pink-400" />
-          </div>
-          <div class="space-y-1">
-            <label class="font-bold text-slate-300">睡眠時間 (h)</label>
-            <input type="number" id="rc-sleep" step="0.1" placeholder="例: 7.2" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-pink-400" />
-          </div>
-          <div class="space-y-1">
-            <label class="font-bold text-slate-300">睡眠スコア (/100)</label>
-            <input type="number" id="rc-sleep-score" step="1" placeholder="例: 84" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-pink-400" />
-          </div>
-          <div class="space-y-1">
-            <label class="font-bold text-slate-300">体重 (kg)</label>
-            <input type="number" id="rc-weight" step="0.1" placeholder="例: 52.8" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums focus:outline-none focus:border-pink-400" />
-          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed sm:pt-4">
+            高温期（+0.3℃前後）への移行確認やRED-S兆候の把握に使用します。未入力でも周期日数から自動推定されます。
+          </p>
         </div>
 
         <!-- Symptom Score 0-5 -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
             <label class="text-[11px] font-bold text-slate-300">症状スコア（0: なし 〜 5: 強い不調）</label>
-            <span id="rc-sev-lbl" class="text-xs font-extrabold text-pink-300 tabular-nums">1 / 5</span>
+            <span id="rc-sev-lbl" class="text-xs font-extrabold text-pink-300 tabular-nums">0 / 5</span>
           </div>
           <div class="grid grid-cols-6 gap-1.5">
             <button type="button" onclick="setSymptomSeverity(0)" class="sev-btn py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold">0</button>
@@ -292,7 +276,7 @@
         </div>
 
         <button onclick="saveRingConnLog()" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white font-extrabold text-xs shadow-lg transition active:scale-95">
-          💍 RingConn朝ログを保存して判定を更新
+          💍 皮膚温・症状を保存して判定を更新
         </button>
       </div>
 
@@ -603,7 +587,7 @@
         <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 leading-relaxed">
           <li><strong>RingConnアプリ → Appleヘルスケア</strong>：RingConnアプリ設定でAppleヘルスケア連携をONにし、睡眠・安静心拍・HRVの書き出しを許可します。</li>
           <li><strong>Appleヘルスケア → HealthFit → Intervals.icu</strong>：iPhoneの買切アプリ <strong>HealthFit</strong> でIntervals.icu連携をONにすると、PC・NAS不要で毎朝自動同期されます。</li>
-          <li><strong>毎朝30秒の補完</strong>：皮膚温偏差（±0.01℃）や症状タグは「今日」タブのRingConnログから入力すると即時反映されます。</li>
+          <li><strong>皮膚温・症状の補完</strong>：HealthFit非同期の皮膚温偏差（±0.01℃）や症状タグのみ「今日」タブから入力してください。</li>
         </ol>
       </div>
 
@@ -984,7 +968,7 @@
         lutealLen: 14
       }),
       rcLogs: loadJSON(STORE.RC_LOGS, {
-        [TODAY_REAL]: { hrv: 61, rhr: 50, temp: 0.36, sleepH: 7.1, sleepScore: 83, weight: 52.8, severity: 1, tags: ['むくみ'] }
+        [TODAY_REAL]: { temp: 0.36, severity: 1, tags: ['むくみ'] }
       }),
       wellness: [],
       activities: [],
@@ -1004,8 +988,8 @@
       raceSupps: loadJSON(STORE.RACE_SUPPS, {}),
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(),
-      rcSeverity: 1,
-      rcTags: ['むくみ'],
+      rcSeverity: 0,
+      rcTags: [],
       selectedActivity: null,
       selectedDeep: null,
       charts: {},
@@ -2123,20 +2107,25 @@
       document.querySelectorAll('.sev-btn').forEach((b, i) => { b.className = i === val ? 'sev-btn py-2 rounded-xl border border-pink-400 bg-pink-500/25 text-xs font-extrabold text-pink-200' : 'sev-btn py-2 rounded-xl border border-slate-700 bg-slate-950 text-xs font-bold text-slate-400'; });
     }
     function loadRingConnFormForDate(dt) {
-      document.getElementById('rc-date').value = dt; const log = state.rcLogs[dt] || {};
-      document.getElementById('rc-hrv').value = log.hrv ?? ''; document.getElementById('rc-rhr').value = log.rhr ?? '';
-      document.getElementById('rc-temp').value = log.temp ?? ''; document.getElementById('rc-sleep').value = log.sleepH ?? '';
-      document.getElementById('rc-sleep-score').value = log.sleepScore ?? ''; document.getElementById('rc-weight').value = log.weight ?? '';
-      setSymptomSeverity(log.severity ?? 0); state.rcTags = [...(log.tags || [])]; renderSymptomTags();
+      document.getElementById('rc-date').value = dt;
+      const log = state.rcLogs[dt] || {};
+      document.getElementById('rc-temp').value = log.temp ?? '';
+      setSymptomSeverity(log.severity ?? 0);
+      state.rcTags = [...(log.tags || [])];
+      renderSymptomTags();
     }
     function saveRingConnLog() {
       const dt = document.getElementById('rc-date').value || TODAY_REAL;
+      const prev = state.rcLogs[dt] || {};
       state.rcLogs[dt] = {
-        hrv: parseOptFloat('rc-hrv'), rhr: parseOptFloat('rc-rhr'), temp: parseOptFloat('rc-temp'),
-        sleepH: parseOptFloat('rc-sleep'), sleepScore: parseOptFloat('rc-sleep-score'), weight: parseOptFloat('rc-weight'),
-        severity: state.rcSeverity, tags: [...state.rcTags]
+        ...prev,
+        temp: parseOptFloat('rc-temp'),
+        severity: state.rcSeverity,
+        tags: [...state.rcTags]
       };
-      saveJSON(STORE.RC_LOGS, state.rcLogs); renderAll(); showToast(`${dt} のRingConn朝ログを保存しました`);
+      saveJSON(STORE.RC_LOGS, state.rcLogs);
+      renderAll();
+      showToast(`${dt} の皮膚温・症状ログを保存しました`);
     }
 
     function recordPeriodStartToday() { state.cycleCfg.lastStart = TODAY_REAL; saveJSON(STORE.CYCLE_CFG, state.cycleCfg); renderAll(); showToast(`本日 (${TODAY_REAL}) をDay 1に記録しました`); }
@@ -2147,7 +2136,7 @@
       saveJSON(STORE.CYCLE_CFG, state.cycleCfg); renderAll(); showToast('周期設定を更新しました');
     }
     function shiftCalendarMonth(delta) { state.calMonth += delta; if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; } if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; } renderCycleTab(computeConditioning()); }
-    function selectCalendarDate(iso) { loadRingConnFormForDate(iso); switchTab('today'); showToast(`${iso} のRingConnログを編集できます`); }
+    function selectCalendarDate(iso) { loadRingConnFormForDate(iso); switchTab('today'); showToast(`${iso} の皮膚温・症状ログを編集できます`); }
 
     function setWeatherSensitivity(val) { state.wxCfg.sensitivity = val; saveJSON(STORE.WX_CFG, state.wxCfg); renderAll(); }
     async function saveWeatherSettingsAndFetch() {
