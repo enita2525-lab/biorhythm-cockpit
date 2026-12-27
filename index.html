@@ -177,6 +177,15 @@
           </div>
         </div>
 
+        <!-- RHR Missing Alert (Conditional) -->
+        <button id="rhr-missing-alert" onclick="focusRhrInput()" class="hidden w-full text-left p-3 rounded-xl bg-amber-950/50 border border-amber-500/60 hover:bg-amber-900/50 transition flex items-center justify-between gap-2">
+          <div class="space-y-0.5">
+            <div class="text-xs font-extrabold text-amber-300">⚠️ RHR未取得（同期漏れ／自律神経は暫定評価）</div>
+            <div class="text-[11px] text-amber-100/90">タップして下の朝ログ欄から安静時心拍（RHR）を手入力してください</div>
+          </div>
+          <span class="text-xs font-bold text-amber-300 shrink-0">入力へ →</span>
+        </button>
+
         <!-- 5-Axis Status Grid (4 Core + Weather Stress Axis) -->
         <div id="verdict-5axis" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
 
@@ -197,6 +206,24 @@
           <div class="space-y-0.5">
             <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">今日の1アクション</div>
             <div id="verdict-action" class="text-xs sm:text-sm font-extrabold leading-snug">--</div>
+          </div>
+        </div>
+
+        <!-- 30-Day Verification Mode: 1-Tap Subjective Match Check -->
+        <div class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-sky-300">🧪 30日徹底検証：今日の判定と体感の答え合わせ</div>
+              <div id="verify-status-text" class="text-[10px] text-slate-400">今日の判定に対する実感を1タップで記録</div>
+            </div>
+            <button onclick="copyVerificationReview()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-sky-300 transition active:scale-95">
+              📊 検証レビューコピー (7日/30日)
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setDailyVerification('match')" data-ver="match" class="ver-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300 transition active:scale-95">◎ 体感と一致</button>
+            <button type="button" onclick="setDailyVerification('over')" data-ver="over" class="ver-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300 transition active:scale-95">△ 過保護(動けた)</button>
+            <button type="button" onclick="setDailyVerification('miss')" data-ver="miss" class="ver-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-300 transition active:scale-95">✕ 見逃し(限界)</button>
           </div>
         </div>
       </div>
@@ -275,12 +302,12 @@
         <p id="bio-adjust-note" class="p-3 rounded-xl bg-pink-950/25 border border-pink-500/30 text-xs text-slate-200 leading-relaxed"></p>
       </div>
 
-      <!-- RINGCONN MORNING QUICK LOG (HRV, SLEEP, SKIN TEMP & SYMPTOMS) -->
-      <div class="glass-card rounded-2xl border border-pink-500/30 p-4 sm:p-5 space-y-3.5">
+      <!-- RINGCONN MORNING QUICK LOG (HRV, RHR, SLEEP, SKIN TEMP & SYMPTOMS) -->
+      <div id="rc-quick-log-card" class="glass-card rounded-2xl border border-pink-500/30 p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-extrabold text-white">💍 RingConn 朝クイックログ</h3>
-            <p class="text-[11px] text-slate-400">RingConn非連携のHRV・皮膚温と、睡眠補完・症状のみ記録（空欄項目は自動同期値を維持）</p>
+            <p class="text-[11px] text-slate-400">RingConn非連携のHRV・皮膚温と、未同期時のRHR・睡眠補完を記録（空欄は自動同期値を維持）</p>
           </div>
           <input type="date" id="rc-date" onchange="loadRingConnFormForDate(this.value)" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white tabular-nums" />
         </div>
@@ -290,11 +317,15 @@
           Intervals.icu自動同期: 確認中...
         </div>
 
-        <!-- 3 Core Manual Inputs (HRV, Sleep, Skin Temp) -->
-        <div class="grid grid-cols-3 gap-2.5 text-xs">
+        <!-- 4 Core Manual Inputs (HRV, RHR, Sleep, Skin Temp) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
           <div class="space-y-1">
             <label class="font-bold text-slate-300">RingConn HRV (ms)</label>
             <input type="number" id="rc-hrv" step="1" placeholder="例: 61" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-pink-300 font-bold tabular-nums focus:outline-none focus:border-pink-400" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-bold text-slate-300">安静心拍 RHR (bpm)</label>
+            <input type="number" id="rc-rhr" step="1" placeholder="未同期時に入力" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-rose-300 font-bold tabular-nums focus:outline-none focus:border-pink-400" />
           </div>
           <div class="space-y-1">
             <label class="font-bold text-slate-300">睡眠時間 (h)</label>
@@ -482,7 +513,7 @@
     </section>
 
     <!-- ========================================================= -->
-    <!-- TAB 4: レース & ピーキング評価 (Races)                     -->
+    <!-- TAB 4: レース & ピーキング評価 + 女性版パワープロフィール   -->
     <!-- ========================================================= -->
     <section id="tab-races" class="tab-panel hidden space-y-4">
       <div class="glass-card rounded-2xl border border-pink-500/35 p-4 sm:p-5 shadow-2xl space-y-4">
@@ -523,6 +554,41 @@
         </div>
 
         <div id="race-taper-banner" class="hidden p-3 rounded-xl border text-xs font-bold"></div>
+      </div>
+
+      <!-- FEMALE POWER PROFILE TABLE (9-LEVEL W/KG) -->
+      <div class="glass-card rounded-2xl border border-sky-500/35 p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-extrabold text-white">⚡ 女性版パワープロフィール（全9段階 / W/kg）</h3>
+              <span id="pp-rider-type" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-pink-500/20 text-pink-300 border border-pink-500/40">--</span>
+            </div>
+            <p id="pp-base-weight-note" class="text-[11px] text-slate-400 mt-0.5 tabular-nums">算出基準体重: 7日移動平均 -- kg（黄体期の単日ブレを除外）</p>
+          </div>
+          <button onclick="openPowerProfileModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-bold text-xs transition active:scale-95 shrink-0">
+            ✏️ 4項目Wを入力
+          </button>
+        </div>
+
+        <!-- Current 4-Metric Summary Strip -->
+        <div id="pp-summary-grid" class="grid grid-cols-4 gap-1.5 text-center tabular-nums"></div>
+
+        <!-- Compact 9x5 Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-[11px] text-center tabular-nums border-collapse">
+            <thead>
+              <tr class="text-[10px] text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 text-left pl-1">ランク</th>
+                <th class="py-1.5">5秒</th>
+                <th class="py-1.5">1分</th>
+                <th class="py-1.5">5分</th>
+                <th class="py-1.5">FTP</th>
+              </tr>
+            </thead>
+            <tbody id="pp-table-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
       </div>
 
       <!-- Race List -->
@@ -627,11 +693,15 @@
           <button onclick="saveSettingsAndFetch()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition active:scale-95">
             設定を保存して直近28日分＋レース取得
           </button>
+          <button onclick="runSyncFieldDiagnostics()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs border border-slate-700 transition active:scale-95">
+            🔍 同期フィールド診断
+          </button>
           <button onclick="switchToDemoMode()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700">
             デモモード切替
           </button>
         </div>
         <div id="api-msg-box" class="hidden p-3 rounded-xl text-xs"></div>
+        <div id="sync-diag-box" class="hidden p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 space-y-1.5 tabular-nums"></div>
       </div>
 
       <!-- RingConn Sync Guide -->
@@ -640,7 +710,7 @@
         <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 leading-relaxed">
           <li><strong>自動同期（Appleヘルスケア → HealthFit → Intervals.icu）</strong>：安静心拍 (RHR)・体重 (Eufy)・睡眠時間が自動連携されます。</li>
           <li><strong>手入力（RingConn非連携項目）</strong>：RingConnは仕様上HRV・皮膚温をAppleヘルスケアへ書き出さないため、「今日」タブの朝ログから入力してください。</li>
-          <li><strong>睡眠の補完</strong>：睡眠時間が自動同期できていれば空欄のままでOK。未同期の日だけ手入力するとグラフへ即時反映されます。</li>
+          <li><strong>RHR・睡眠の補完</strong>：自動同期が漏れた日だけ朝ログから手入力すると、判定とグラフへ即時反映されます。</li>
         </ol>
       </div>
 
@@ -842,6 +912,42 @@
   </div>
 
   <!-- ========================================================= -->
+  <!-- POWER PROFILE 4-METRIC EDIT MODAL                         -->
+  <!-- ========================================================= -->
+  <div id="pp-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-[#111827] border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-2xl shadow-2xl">
+      <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">⚡ パワープロフィール 4項目入力 (W)</h3>
+        <button onclick="closePowerProfileModal()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs">✕ 閉じる</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <p class="text-[11px] text-slate-400">直近の自己ベスト出力（W）を入力してください。7日移動平均体重でW/kgと脚質を自動算出します。</p>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="font-bold text-slate-300">5秒 Peak (W)</label>
+            <input type="number" id="pp-in-s5" placeholder="例: 680" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-bold text-slate-300">1分 Peak (W)</label>
+            <input type="number" id="pp-in-m1" placeholder="例: 340" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-bold text-slate-300">5分 Peak (W)</label>
+            <input type="number" id="pp-in-m5" placeholder="例: 235" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums" />
+          </div>
+          <div class="space-y-1">
+            <label class="font-bold text-slate-300">FTP (W)</label>
+            <input type="number" id="pp-in-ftp" placeholder="空欄なら設定FTPを使用" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold tabular-nums" />
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-slate-800 bottom-nav-safe">
+        <button onclick="savePowerProfile()" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs">保存してプロフィールを更新</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- RACE ADD / EDIT MODAL                                     -->
   <!-- ========================================================= -->
   <div id="race-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -955,8 +1061,21 @@
       RC_LOGS: 'rc_bio_v2_rc_logs',
       MANUAL_RACES: 'rc_bio_v2_manual_races',
       RACE_SUPPS: 'rc_bio_v2_race_supps',
-      WX_CFG: 'rc_bio_v2_wx_cfg'
+      WX_CFG: 'rc_bio_v2_wx_cfg',
+      POWER_PROFILE: 'rc_bio_v2_power_profile'
     };
+
+    const FEMALE_POWER_PROFILE = [
+      { rank: 9, label: 'World Class',  sub: '世界トップ', s5: 19.42, m1: 9.29, m5: 6.61, ftp: 5.69 },
+      { rank: 8, label: 'Exceptional',  sub: '国内プロ',   s5: 18.08, m1: 8.66, m5: 6.07, ftp: 5.19 },
+      { rank: 7, label: 'Very Good',    sub: 'Cat 1',      s5: 16.75, m1: 8.03, m5: 5.53, ftp: 4.69 },
+      { rank: 6, label: 'Good',         sub: 'Cat 2',      s5: 15.42, m1: 7.40, m5: 4.99, ftp: 4.19 },
+      { rank: 5, label: 'Moderate',     sub: 'Cat 3',      s5: 14.08, m1: 6.77, m5: 4.45, ftp: 3.69 },
+      { rank: 4, label: 'Fair',         sub: 'Cat 4',      s5: 12.75, m1: 6.14, m5: 3.91, ftp: 3.19 },
+      { rank: 3, label: 'Novice',       sub: 'Cat 5',      s5: 11.42, m1: 5.51, m5: 3.37, ftp: 2.69 },
+      { rank: 2, label: 'Recreational', sub: '中初級',     s5: 10.08, m1: 4.88, m5: 2.83, ftp: 2.19 },
+      { rank: 1, label: 'Untrained',    sub: '基礎',       s5: 8.75,  m1: 4.25, m5: 2.29, ftp: 1.69 }
+    ];
 
     const SYMPTOM_TAGS = ['頭痛', 'むくみ', '腹痛', '倦怠感', '睡眠浅め', '関節違和感', '絶好調'];
     const ZONE_COLORS = ['#64748b', '#38bdf8', '#10b981', '#eab308', '#f97316', '#ef4444', '#a855f7'];
@@ -1023,6 +1142,7 @@
       rcLogs: loadJSON(STORE.RC_LOGS, {
         [TODAY_REAL]: { hrv: 61, sleepH: 7.1, temp: 0.36, severity: 1, tags: ['むくみ'] }
       }),
+      powerProfile: loadJSON(STORE.POWER_PROFILE, { s5: 660, m1: 330, m5: 225, ftp: null }),
       wellness: [],
       activities: [],
       icuRaces: [],
@@ -1087,6 +1207,19 @@
         level = '注意'; tone = 'warn'; severityRank = 1;
       }
 
+      // Dynamic trigger description (fixes contradiction when 24h dropped but 6h rebounded)
+      const triggers = [];
+      if (delta24h <= -4) triggers.push(`24時間で ${delta24h}hPa の低下`);
+      if (delta6h <= -2) triggers.push(`直近6時間で ${delta6h}hPa の低下`);
+      if (next12Drop <= -2.5) triggers.push(`今後12時間で ${next12Drop}hPa の低下予測`);
+      if (Math.abs(tempDiffYest) >= 5) triggers.push(`前日比気温差 ${tempDiffYest > 0 ? '+' : ''}${tempDiffYest}℃`);
+      if (diurnalRange >= 10) triggers.push(`日較差 ${diurnalRange}℃`);
+
+      let triggerSummary = triggers.length ? triggers.join('・') : `気圧変動（現在 ${pNow}hPa）`;
+      if (delta24h <= -4 && delta6h > 0) {
+        triggerSummary += `（直近6h +${delta6h}hPa の吹き返し変動含む）`;
+      }
+
       const wmo = mapWmoCode(wmoCode);
       return {
         isFallback, city: state.wxCfg.city,
@@ -1094,7 +1227,7 @@
         tempNow: +Number(tempNow).toFixed(1), humNow: Math.round(humNow),
         tempDiffYest: +Number(tempDiffYest).toFixed(1), diurnalRange: +Number(diurnalRange).toFixed(1),
         pNow: +Number(pNow).toFixed(1), delta6h, delta24h, next12Drop,
-        level, tone, severityRank,
+        level, tone, severityRank, triggerSummary,
         labels, pressures, nowIdx
       };
     }
@@ -1164,7 +1297,7 @@
 
       if (day <= 5) {
         return {
-          day, cycleLen, phaseKey: 'menstrual', isLateLutealOrMenstrual: true, label: '月経期',
+          day, cycleLen, phaseKey: 'menstrual', subPhase: 'menstrual', isLateLutealOrMenstrual: true, label: '月経期',
           badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
           calBg: 'bg-rose-500/25 border-rose-500/45 text-rose-100',
           adjustNote: '月経期は皮膚温・RHR低下傾向。フェーズのみで強度を禁止せず、本日の症状スコアを最優先に判断します。ヘム鉄＋ビタミンC補給を意識してください。',
@@ -1173,7 +1306,7 @@
       }
       if (day < ovDay - 1) {
         return {
-          day, cycleLen, phaseKey: 'follicular', isLateLutealOrMenstrual: false, label: '卵胞期',
+          day, cycleLen, phaseKey: 'follicular', subPhase: 'follicular', isLateLutealOrMenstrual: false, label: '卵胞期',
           badgeCls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
           calBg: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-100',
           adjustNote: '卵胞期（低温期）はHRVが安定し糖質利用効率が高い「攻め期」。FTP・VO2Maxインターバルや筋トレの適応が出やすい時期です。',
@@ -1182,7 +1315,7 @@
       }
       if (day <= ovDay + 1) {
         return {
-          day, cycleLen, phaseKey: 'ovulation', isLateLutealOrMenstrual: false, label: '排卵期',
+          day, cycleLen, phaseKey: 'ovulation', subPhase: 'ovulation', isLateLutealOrMenstrual: false, label: '排卵期',
           badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
           calBg: 'bg-amber-500/25 border-amber-500/45 text-amber-100',
           adjustNote: '排卵期は出力が出やすい反面、一部で靭帯弛緩リスクが上がります。高負荷前のウォームアップと関節・体幹の安定化を丁寧に。',
@@ -1191,7 +1324,7 @@
       }
       const isLateLuteal = day >= cycleLen - 5;
       return {
-        day, cycleLen, phaseKey: 'luteal', isLateLutealOrMenstrual: isLateLuteal, label: isLateLuteal ? '黄体期(後半)' : '黄体期',
+        day, cycleLen, phaseKey: 'luteal', subPhase: isLateLuteal ? 'luteal_late' : 'luteal_early', isLateLutealOrMenstrual: isLateLuteal, label: isLateLuteal ? '黄体期(後半)' : '黄体期',
         badgeCls: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
         calBg: 'bg-pink-500/25 border-pink-500/45 text-pink-100',
         adjustNote: '黄体期（高温期）補正ON：HRV -5〜10%低下、RHR +2〜4bpm上昇、皮膚温+0.3〜0.5℃、体重+1〜1.5kgの水分貯留は正常な生理反応です。過疲労や体脂肪増と誤判定しません。暑熱・発汗対策と糖質・タンパク質増量を推奨。',
@@ -1204,8 +1337,8 @@
     // =========================================================================
     function generateDemoData() {
       const wellness = [];
-      for (let i = 0; i < 28; i++) {
-        const dt = addDaysISO(TODAY_REAL, i - 27);
+      for (let i = 0; i < 30; i++) {
+        const dt = addDaysISO(TODAY_REAL, i - 29);
         const cyc = getCycleInfoForDate(dt);
         const isLuteal = cyc.phaseKey === 'luteal';
         const isOv = cyc.phaseKey === 'ovulation';
@@ -1247,7 +1380,7 @@
     async function fetchLiveIntervals() {
       if (!state.apiKey.trim()) throw new Error('APIキーを入力してください');
       const aid = (state.athleteId || '0').trim() || '0';
-      const oldest = addDaysISO(TODAY_REAL, -27), nextYear = addDaysISO(TODAY_REAL, 365);
+      const oldest = addDaysISO(TODAY_REAL, -29), nextYear = addDaysISO(TODAY_REAL, 365);
       const headers = { Authorization: getAuthHeader(), Accept: 'application/json' };
       const base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(aid)}`;
       const [wRes, aRes, eRes] = await Promise.all([
@@ -1281,7 +1414,9 @@
           hrv: w.hrv ?? w.hrvSDNN ?? null, rhr: w.restingHR ?? null,
           sleepH: w.sleepSecs != null ? +(w.sleepSecs / 3600).toFixed(2) : null, sleepScore: w.sleepScore ?? null,
           weight: w.weight != null ? +Number(w.weight).toFixed(2) : null,
-          temp: w.skinTemp ?? w.GarminSkinTempDeviationC ?? null, severity: 0, tags: []
+          bodyFat: w.bodyFat != null ? +Number(w.bodyFat).toFixed(1) : null,
+          respiration: w.respiration != null ? +Number(w.respiration).toFixed(1) : null,
+          temp: w.skinTemp ?? w.GarminSkinTempDeviationC ?? null, severity: 0, tags: [], verify: null
         };
       });
       Object.entries(state.rcLogs).forEach(([dt, log]) => {
@@ -1294,12 +1429,13 @@
         if (log.weight != null) map[dt].weight = log.weight;
         map[dt].severity = log.severity ?? 0;
         map[dt].tags = log.tags || [];
+        map[dt].verify = log.verify || null;
       });
       return Object.values(map).sort((a, b) => a.id.localeCompare(b.id));
     }
 
     // =========================================================================
-    // 5. INTEGRATED 5-AXIS CONDITIONING ENGINE (CYCLE + WEATHER)
+    // 5. INTEGRATED 5-AXIS CONDITIONING ENGINE (WITH REAL-FATIGUE GUARD)
     // =========================================================================
     function computeConditioning() {
       const series = getMergedWellnessSeries();
@@ -1323,19 +1459,36 @@
       const weightAvg7 = weights7.length ? +(weights7.reduce((a, b) => a + b, 0) / weights7.length).toFixed(2) : todayRec.weight;
       const sev = todayRec.severity ?? 0;
 
-      // Axis 1: 自律神経 [周期補正済]
-      let axAns = { key: '自律神経', status: isLuteal ? '黄体期正常' : '安定', tone: 'ok', score: 25, detail: `HRV ${todayRec.hrv ?? '--'}ms` };
+      // Guard against blaming weather when real fatigue/overload/sleep debt/symptoms exist
+      const hasRealFatigueRisk =
+        (acwr != null && acwr > 1.30) ||
+        (sleep3Avg != null && sleep3Avg < 6.5) ||
+        (cyc.isLateLutealOrMenstrual && sev >= 3);
+
+      const isRhrMissing = todayRec.rhr == null;
+
+      // Axis 1: 自律神経 [周期補正済 + 逃げ防止ガード]
+      let axAns = { key: '自律神経', status: isLuteal ? '黄体期正常' : '安定', tone: 'ok', score: 25, detail: `HRV ${todayRec.hrv ?? '--'}ms${isRhrMissing ? ' (RHR未取得)' : ''}` };
       if ((todayRec.hrv != null && todayRec.hrv < effHrvLow) || (todayRec.rhr != null && todayRec.rhr > effRhrHigh)) {
-        axAns = {
-          key: '自律神経', status: wx.severityRank >= 1 ? '気象由来低下' : '緊張・低下',
-          tone: wx.severityRank >= 1 ? 'warn' : 'danger', score: wx.severityRank >= 1 ? 16 : 10,
-          detail: wx.severityRank >= 1 ? '過疲労でなく気圧影響' : `HRV ${todayRec.hrv ?? '--'} / RHR ${todayRec.rhr ?? '--'}`
-        };
+        if (wx.severityRank >= 1 && !hasRealFatigueRisk) {
+          axAns = {
+            key: '自律神経', status: '気象由来低下', tone: 'warn', score: 16,
+            detail: '過疲労なく気圧影響'
+          };
+        } else {
+          axAns = {
+            key: '自律神経', status: hasRealFatigueRisk ? '実疲労・複合過負荷' : '緊張・低下',
+            tone: 'danger', score: 10,
+            detail: `HRV ${todayRec.hrv ?? '--'} / RHR ${todayRec.rhr ?? '--'}`
+          };
+        }
+      } else if (isRhrMissing) {
+        axAns = { key: '自律神経', status: '暫定評価', tone: 'warn', score: 21, detail: `HRV ${todayRec.hrv ?? '--'} / RHR未取得` };
       }
 
       // Axis 2: 睡眠負債
       let axSleep = { key: '睡眠負債', status: 'なし', tone: 'ok', score: 25, detail: `昨夜 ${fmtHM(todayRec.sleepH)}` };
-      if ((todayRec.sleepH != null && todayRec.sleepH < 5.8) || (sleep3Avg != null && sleep3Avg < 6.2)) {
+      if ((todayRec.sleepH != null && todayRec.sleepH < 5.8) || (sleep3Avg != null && sleep3Avg < 6.5)) {
         axSleep = { key: '睡眠負債', status: '要返済', tone: 'danger', score: 10, detail: `3日平均 ${fmtHM(sleep3Avg)}` };
       } else if (todayRec.sleepH != null && todayRec.sleepH < 6.6) {
         axSleep = { key: '睡眠負債', status: '軽度', tone: 'warn', score: 18, detail: `昨夜 ${fmtHM(todayRec.sleepH)}` };
@@ -1359,12 +1512,12 @@
       const wxPenalty = Math.round(wx.severityRank * 6 * sensMult);
       const axWx = {
         key: '気象・気圧', status: wx.level, tone: wx.tone,
-        detail: `6h ${wx.delta6h >= 0 ? '+' : ''}${wx.delta6h}hPa / 先12h ${wx.next12Drop}hPa`
+        detail: `24h ${wx.delta24h >= 0 ? '+' : ''}${wx.delta24h} / 6h ${wx.delta6h >= 0 ? '+' : ''}${wx.delta6h}hPa`
       };
 
       const isCompoundAlert = cyc.isLateLutealOrMenstrual && wx.severityRank >= 1;
       const compoundText = isCompoundAlert
-        ? `${cyc.label}（水分貯留・内耳リンパ浮腫傾向）と気圧低下（6h ${wx.delta6h}hPa / 先12h ${wx.next12Drop}hPa）が重複しています。片頭痛・むくみ・倦怠感が出やすいため、無理な高強度は避け、マグネシウム・電解質補給と首肩の除圧を優先してください。`
+        ? `${cyc.label}（水分貯留・内耳リンパ浮腫傾向）と気象ストレス（${wx.triggerSummary}）が重複しています。片頭痛・むくみ・倦怠感が出やすいため、無理な高強度は避け、マグネシウム・電解質補給と首肩の除圧を優先してください。`
         : '';
 
       const score = Math.max(0, Math.min(100, axAns.score + axSleep.score + axLoad.score + axReds.score - wxPenalty));
@@ -1373,7 +1526,9 @@
       if (sev >= 4 || score < 55) {
         verdict = 'REST';
         title = '🔴 REST：回復専念（Z1 30分以内）';
-        action = '症状または回復指標が警戒域。完全休養または軽いストレッチに留め、温かい食事と7h以上の睡眠を優先してください。';
+        action = hasRealFatigueRisk
+          ? '過負荷・睡眠負債・周期症状が重複した実疲労状態です。気圧のせいにせず完全休養とし、糖質・鉄分補給と7.5時間以上の睡眠を最優先してください。'
+          : '症状または回復指標が警戒域。完全休養または軽いストレッチに留め、温かい食事と7h以上の睡眠を優先してください。';
       } else if (isCompoundAlert || sev >= 2 || score < 80 || axSleep.tone !== 'ok' || wx.severityRank >= 2) {
         verdict = 'MODIFY';
         title = '🟡 MODIFY：Z2・テンポ上限で調整';
@@ -1391,10 +1546,121 @@
       const lines = [
         `周期・自律神経：${cyc.label} (Day ${cyc.day}/${cyc.cycleLen})・皮膚温 ${todayRec.temp != null ? (todayRec.temp >= 0 ? '+' : '') + todayRec.temp.toFixed(2) + '℃' : '--'}。補正HRV ${todayRec.hrv ?? '--'}ms / RHR ${todayRec.rhr ?? '--'}bpm は${axAns.status}。`,
         `気象・気圧：${wx.city} ${wx.wmoIcon}${wx.tempNow}℃（前日比${wx.tempDiffYest >= 0 ? '+' : ''}${wx.tempDiffYest}℃）、気圧 ${wx.pNow}hPa（6h ${wx.delta6h >= 0 ? '+' : ''}${wx.delta6h} / 24h ${wx.delta24h >= 0 ? '+' : ''}${wx.delta24h}）[${wx.level}]。`,
-        `睡眠・負荷・症状：昨夜 ${fmtHM(todayRec.sleepH)}、TSB ${todayRec.form ?? '--'}、症状 ${sev}/5${(todayRec.tags || []).length ? `（${todayRec.tags.join('・')}）` : ''}、7日平均体重 ${weightAvg7 ?? '--'}kg。`
+        `睡眠・負荷・症状：昨夜 ${fmtHM(todayRec.sleepH)}（3日平均 ${fmtHM(sleep3Avg)}）、TSB ${todayRec.form ?? '--'} / ACWR ${acwr ?? '--'}、症状 ${sev}/5${(todayRec.tags || []).length ? `（${todayRec.tags.join('・')}）` : ''}、7日平均体重 ${weightAvg7 ?? '--'}kg。`
       ];
 
-      return { e: { ...todayRec, weightAvg7, sleep3Avg, acwr }, cyc, wx, isCompoundAlert, compoundText, score, verdict, title, action, lines, axes: [axAns, axSleep, axLoad, axReds, axWx], series };
+      return { e: { ...todayRec, weightAvg7, sleep3Avg, acwr }, cyc, wx, isRhrMissing, hasRealFatigueRisk, isCompoundAlert, compoundText, score, verdict, title, action, lines, axes: [axAns, axSleep, axLoad, axReds, axWx], series };
+    }
+
+    // =========================================================================
+    // 5.5 FEMALE POWER PROFILE ENGINE (9-LEVEL W/KG)
+    // =========================================================================
+    function getPowerProfileAnalysis(cond) {
+      const baseWeight = cond.e.weightAvg7 || state.goalWeight || 52.0;
+      const pp = state.powerProfile || {};
+      const watts = {
+        s5: pp.s5 || null,
+        m1: pp.m1 || null,
+        m5: pp.m5 || null,
+        ftp: pp.ftp || state.ftp || null
+      };
+      const wkg = {
+        s5: watts.s5 ? +(watts.s5 / baseWeight).toFixed(2) : null,
+        m1: watts.m1 ? +(watts.m1 / baseWeight).toFixed(2) : null,
+        m5: watts.m5 ? +(watts.m5 / baseWeight).toFixed(2) : null,
+        ftp: watts.ftp ? +(watts.ftp / baseWeight).toFixed(2) : null
+      };
+
+      const findRank = (key, val) => {
+        if (val == null) return null;
+        for (let i = 0; i < FEMALE_POWER_PROFILE.length; i++) {
+          if (val >= FEMALE_POWER_PROFILE[i][key]) return FEMALE_POWER_PROFILE[i].rank;
+        }
+        return 1;
+      };
+
+      const ranks = {
+        s5: findRank('s5', wkg.s5),
+        m1: findRank('m1', wkg.m1),
+        m5: findRank('m5', wkg.m5),
+        ftp: findRank('ftp', wkg.ftp)
+      };
+
+      const validRanks = Object.values(ranks).filter(v => v != null);
+      let riderType = 'データ入力待ち';
+      if (validRanks.length >= 2) {
+        const maxR = Math.max(...validRanks);
+        const minR = Math.min(...validRanks);
+        if (maxR - minR <= 1) {
+          riderType = 'オールラウンダー';
+        } else if (ranks.s5 === maxR) {
+          riderType = 'スプリンター';
+        } else if (ranks.m1 === maxR || ranks.m5 === maxR) {
+          riderType = 'パンチャー / クライマー';
+        } else if (ranks.ftp === maxR) {
+          riderType = 'TT / クライマー';
+        }
+      }
+
+      return { baseWeight, watts, wkg, ranks, riderType };
+    }
+
+    function renderPowerProfileCard(cond) {
+      const pp = getPowerProfileAnalysis(cond);
+      document.getElementById('pp-rider-type').textContent = `脚質: ${pp.riderType}`;
+      document.getElementById('pp-base-weight-note').textContent = `算出基準体重: 7日移動平均 ${pp.baseWeight.toFixed(2)} kg（黄体期の単日ブレを除外）`;
+
+      const cols = [
+        { k: 's5', lbl: '5秒' },
+        { k: 'm1', lbl: '1分' },
+        { k: 'm5', lbl: '5分' },
+        { k: 'ftp', lbl: 'FTP' }
+      ];
+      document.getElementById('pp-summary-grid').innerHTML = cols.map(c => `
+        <div class="p-2 rounded-xl bg-slate-950/80 border border-slate-800">
+          <div class="text-[10px] text-slate-400">${c.lbl}</div>
+          <div class="text-xs sm:text-sm font-black text-sky-300 mt-0.5">${pp.wkg[c.k] != null ? pp.wkg[c.k].toFixed(2) : '--'}</div>
+          <div class="text-[9px] text-slate-400">${pp.watts[c.k] ? pp.watts[c.k] + 'W' : '--'} ${pp.ranks[c.k] ? '(R' + pp.ranks[c.k] + ')' : ''}</div>
+        </div>`).join('');
+
+      document.getElementById('pp-table-body').innerHTML = FEMALE_POWER_PROFILE.map(row => {
+        const cellCls = (key) => pp.ranks[key] === row.rank
+          ? 'py-1.5 font-black text-slate-950 bg-pink-400 rounded-md'
+          : 'py-1.5 text-slate-300';
+        return `
+          <tr>
+            <td class="py-1.5 text-left pl-1">
+              <span class="font-extrabold text-white">R${row.rank}</span>
+              <span class="text-[9px] text-slate-400 ml-1">${row.sub}</span>
+            </td>
+            <td class="${cellCls('s5')}">${row.s5.toFixed(2)}</td>
+            <td class="${cellCls('m1')}">${row.m1.toFixed(2)}</td>
+            <td class="${cellCls('m5')}">${row.m5.toFixed(2)}</td>
+            <td class="${cellCls('ftp')}">${row.ftp.toFixed(2)}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openPowerProfileModal() {
+      const pp = state.powerProfile || {};
+      document.getElementById('pp-in-s5').value = pp.s5 ?? '';
+      document.getElementById('pp-in-m1').value = pp.m1 ?? '';
+      document.getElementById('pp-in-m5').value = pp.m5 ?? '';
+      document.getElementById('pp-in-ftp').value = pp.ftp ?? state.ftp ?? '';
+      document.getElementById('pp-modal').classList.remove('hidden');
+    }
+    function closePowerProfileModal() { document.getElementById('pp-modal').classList.add('hidden'); }
+    function savePowerProfile() {
+      state.powerProfile = {
+        s5: parseOptInt('pp-in-s5'),
+        m1: parseOptInt('pp-in-m1'),
+        m5: parseOptInt('pp-in-m5'),
+        ftp: parseOptInt('pp-in-ftp')
+      };
+      saveJSON(STORE.POWER_PROFILE, state.powerProfile);
+      closePowerProfileModal();
+      renderAll();
+      showToast('パワープロフィールを更新しました');
     }
 
     // =========================================================================
@@ -1548,7 +1814,7 @@
     }
 
     // =========================================================================
-    // 7. RACE & GEMINI BRIEFING
+    // 7. RACE, VERIFICATION REVIEW & GEMINI BRIEFING
     // =========================================================================
     function getUpcomingRaces() {
       return [...state.icuRaces, ...state.manualRaces].map(r => {
@@ -1579,18 +1845,88 @@
       return parts.join(' / ');
     }
 
+    function setDailyVerification(val) {
+      const prev = state.rcLogs[TODAY_REAL] || {};
+      state.rcLogs[TODAY_REAL] = { ...prev, verify: val };
+      saveJSON(STORE.RC_LOGS, state.rcLogs);
+      renderAll();
+      const map = { match: '◎ 体感と一致', over: '△ 過保護', miss: '✕ 見逃し' };
+      showToast(`今日の検証結果を記録しました: ${map[val]}`);
+    }
+
+    function copyVerificationReview() {
+      const series = getMergedWellnessSeries();
+      const calcWindow = (days) => {
+        const startISO = addDaysISO(TODAY_REAL, -(days - 1));
+        const sub = series.filter(d => d.id >= startISO && d.id <= TODAY_REAL);
+        const rhrMiss = sub.filter(d => d.rhr == null).length;
+        const hrvMiss = sub.filter(d => d.hrv == null).length;
+        const slpMiss = sub.filter(d => d.sleepH == null).length;
+        const vMatch = sub.filter(d => d.verify === 'match').length;
+        const vOver = sub.filter(d => d.verify === 'over').length;
+        const vMiss = sub.filter(d => d.verify === 'miss').length;
+        const vTot = vMatch + vOver + vMiss;
+        const rate = vTot ? Math.round((vMatch / vTot) * 100) : null;
+        return { n: sub.length, rhrMiss, hrvMiss, slpMiss, vMatch, vOver, vMiss, vTot, rate };
+      };
+      const w7 = calcWindow(7);
+      const w30 = calcWindow(30);
+
+      // Phase-based actual shift calculation (last 30 days)
+      const sub30 = series.filter(d => d.id >= addDaysISO(TODAY_REAL, -29));
+      const buckets = { follicular: { rhr: [], hrv: [] }, menstrual: { rhr: [], hrv: [] }, luteal_early: { rhr: [], hrv: [] }, luteal_late: { rhr: [], hrv: [] } };
+      sub30.forEach(d => {
+        const c = getCycleInfoForDate(d.id);
+        const b = buckets[c.subPhase];
+        if (b) {
+          if (d.rhr != null) b.rhr.push(d.rhr);
+          if (d.hrv != null) b.hrv.push(d.hrv);
+        }
+      });
+      const avg = arr => arr.length ? +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(1) : null;
+      const baseRhr = avg(buckets.follicular.rhr);
+      const baseHrv = avg(buckets.follicular.hrv);
+
+      const fmtShift = (lbl, key) => {
+        const r = avg(buckets[key].rhr), h = avg(buckets[key].hrv);
+        const rDiff = (r != null && baseRhr != null) ? `${r - baseRhr >= 0 ? '+' : ''}${(r - baseRhr).toFixed(1)}bpm` : '--';
+        const hDiff = (h != null && baseHrv != null) ? `${h - baseHrv >= 0 ? '+' : ''}${Math.round((h - baseHrv) / baseHrv * 100)}%` : '--';
+        return `- ${lbl}: RHR ${r ?? '--'}bpm (卵胞期比 ${rDiff}) / HRV ${h ?? '--'}ms (卵胞期比 ${hDiff})`;
+      };
+
+      const md = [
+        `## 30日間（1周期）徹底検証レビュー (${TODAY_REAL})`,
+        `### 1. データ欠損率`,
+        `- 直近7日 (${w7.n}日分): RHR欠損 ${w7.rhrMiss}日 / HRV欠損 ${w7.hrvMiss}日 / 睡眠欠損 ${w7.slpMiss}日`,
+        `- 直近30日 (${w30.n}日分): RHR欠損 ${w30.rhrMiss}日 / HRV欠損 ${w30.hrvMiss}日 / 睡眠欠損 ${w30.slpMiss}日`,
+        ``,
+        `### 2. アプリ判定 vs 体感一致率`,
+        `- 直近7日: 一致率 ${w7.rate != null ? w7.rate + '%' : '--'} (◎一致 ${w7.vMatch} / △過保護 ${w7.vOver} / ✕見逃し ${w7.vMiss})`,
+        `- 直近30日: 一致率 ${w30.rate != null ? w30.rate + '%' : '--'} (◎一致 ${w30.vMatch} / △過保護 ${w30.vOver} / ✕見逃し ${w30.vMiss})`,
+        ``,
+        `### 3. フェーズ別・実測シフト幅（卵胞期ベースライン: RHR ${baseRhr ?? '--'}bpm / HRV ${baseHrv ?? '--'}ms）`,
+        fmtShift('月経期', 'menstrual'),
+        fmtShift('黄体期前半', 'luteal_early'),
+        fmtShift('黄体期後半', 'luteal_late')
+      ].join('\n');
+
+      copyTextReliable(md, '検証レビュー（7日/30日）をコピーしました！');
+    }
+
     function buildGeminiBriefing() {
       const cond = computeConditioning(), e = cond.e, wx = cond.wx;
+      const pp = getPowerProfileAnalysis(cond);
       const races = getUpcomingRaces(), primaryA = races.find(r => r.priority === 'A') || races[0];
       const acts = state.activities.filter(a => !isStravaRestricted(a)).slice(0, 5);
 
       let md = `以下の女性アスリート向け最新データ（RingConn＋周期補正＋リアルタイム気圧/気象）をもとに、①今日のトレーニング強度判断、②周期(${cond.cyc.label})×気象(${wx.level})・睡眠・鉄/RED-S観点のアドバイス、③直近ライドの質評価、④ターゲットレース目標（FTP・疲労後パワー・Pw:Hr・2.5h NP）逆算と当日周期対策を簡潔にアドバイスしてください。\n\n`;
       md += `## 1. コンディション & 周期・気象補正 (${TODAY_REAL})\n`;
-      md += `- **判定**: ${cond.title} (Readiness ${cond.score}/100)\n`;
+      md += `- **判定**: ${cond.title} (Readiness ${cond.score}/100)${cond.isRhrMissing ? ' 【⚠️RHR未取得・暫定評価】' : ''}\n`;
       md += `- **周期・RingConn**: ${cond.cyc.label} (Day ${cond.cyc.day}/${cond.cyc.cycleLen}) | 皮膚温偏差 ${e.temp != null ? (e.temp >= 0 ? '+' : '') + e.temp.toFixed(2) + '℃' : '--'} | 症状 ${e.severity}/5 (${(e.tags || []).join('・') || 'なし'})\n`;
       md += `- **気象・気圧 (${wx.city})**: ${wx.wmoText} ${wx.tempNow}℃ (前日比${wx.tempDiffYest >= 0 ? '+' : ''}${wx.tempDiffYest}℃ / 日較差${wx.diurnalRange}℃ / 湿度${wx.humNow}%) | 気圧 ${wx.pNow}hPa (6h: ${wx.delta6h >= 0 ? '+' : ''}${wx.delta6h}hPa / 24h: ${wx.delta24h >= 0 ? '+' : ''}${wx.delta24h}hPa / 先12h最大低下: ${wx.next12Drop}hPa) [**${wx.level}**]\n`;
       if (cond.isCompoundAlert) md += `- **⚠️ 周期×低気圧 複合警戒**: ${cond.compoundText}\n`;
-      md += `- **自律神経・睡眠・負荷**: HRV ${e.hrv ?? '--'}ms / RHR ${e.rhr ?? '--'}bpm / 睡眠 ${fmtHM(e.sleepH)} (Sc ${e.sleepScore ?? '--'}) | 設定FTP ${state.ftp}W / CTL ${e.ctl ?? '--'} / Form ${e.form ?? '--'} | 7日平均体重 ${e.weightAvg7 ?? '--'}kg\n\n`;
+      md += `- **自律神経・睡眠・負荷**: HRV ${e.hrv ?? '--'}ms / RHR ${e.rhr ?? '--'}bpm / 睡眠 ${fmtHM(e.sleepH)} (3日平均 ${fmtHM(e.sleep3Avg)}) | 設定FTP ${state.ftp}W / CTL ${e.ctl ?? '--'} / Form ${e.form ?? '--'} / ACWR ${e.acwr ?? '--'} | 7日平均体重 ${e.weightAvg7 ?? '--'}kg\n`;
+      md += `- **パワープロフィール (${pp.baseWeight.toFixed(1)}kg基準 / ${pp.riderType})**: 5秒 ${pp.wkg.s5 ?? '--'} / 1分 ${pp.wkg.m1 ?? '--'} / 5分 ${pp.wkg.m5 ?? '--'} / FTP ${pp.wkg.ftp ?? '--'} W/kg\n\n`;
       md += `## 2. 直近の有効アクティビティ (最大5件)\n`;
       acts.forEach(a => {
         const m = analyzeActivity(a);
@@ -1639,6 +1975,7 @@
       renderCycleTab(cond);
       renderTrendsTab(cond);
       renderRacesTab(cond, races, primaryA);
+      renderPowerProfileCard(cond);
       renderSettingsInputs();
     }
 
@@ -1659,6 +1996,23 @@
       document.getElementById('toggle-hide-strava').checked = state.hideStrava;
     }
 
+    function runSyncFieldDiagnostics() {
+      const box = document.getElementById('sync-diag-box');
+      const latest = state.wellness[state.wellness.length - 1] || {};
+      const check = (fn) => state.wellness.slice(-7).some(fn);
+      const badge = ok => ok ? '<span class="text-emerald-400 font-bold">✅ 取得OK</span>' : '<span class="text-rose-400 font-bold">❌ 未同期</span>';
+
+      box.innerHTML = `
+        <div class="font-extrabold text-sky-300 mb-1">🔍 同期フィールド診断（直近7日・${state.apiMode === 'live' ? 'ライブ' : 'デモ'}）</div>
+        <div>• 安静時心拍 (restingHR): ${badge(check(d => d.restingHR != null))} ${latest.restingHR ? `(最新 ${latest.restingHR}bpm)` : ''}</div>
+        <div>• HRV (hrv / hrvSDNN): ${badge(check(d => (d.hrv ?? d.hrvSDNN) != null))} ${(latest.hrv ?? latest.hrvSDNN) ? `(最新 ${latest.hrv ?? latest.hrvSDNN}ms)` : ''}</div>
+        <div>• 睡眠時間 (sleepSecs): ${badge(check(d => d.sleepSecs != null))} ${latest.sleepSecs ? `(最新 ${fmtHM(latest.sleepSecs / 3600)})` : ''}</div>
+        <div>• 体重 (weight): ${badge(check(d => d.weight != null))} ${latest.weight ? `(最新 ${Number(latest.weight).toFixed(1)}kg)` : ''}</div>
+        <div>• 体脂肪率 (bodyFat): ${badge(check(d => d.bodyFat != null && d.bodyFat > 0))} ${latest.bodyFat ? `(最新 ${latest.bodyFat}%)` : ''}</div>
+        <div>• 睡眠時呼吸数 (respiration): ${badge(check(d => d.respiration != null && d.respiration > 0))} ${latest.respiration ? `(最新 ${latest.respiration}回/分)` : ''}</div>`;
+      box.classList.remove('hidden');
+    }
+
     function updateQuickLogSyncStatus(dt) {
       const el = document.getElementById('rc-sync-status');
       if (!el) return;
@@ -1667,12 +2021,19 @@
         el.innerHTML = `<span class="text-slate-400">Intervals.icu自動同期 (${dt}):</span> <span class="text-amber-300 font-bold">データ未取得（下で手入力可）</span>`;
         return;
       }
-      const rhrTxt = w.restingHR != null ? `${w.restingHR}bpm` : '未同期';
+      const rhrTxt = w.restingHR != null ? `${w.restingHR}bpm` : '<span class="text-amber-300 font-bold">未同期(下で補完)</span>';
       const wTxt = w.weight != null ? `${Number(w.weight).toFixed(1)}kg` : '未同期';
       const slpTxt = w.sleepSecs != null ? fmtHM(w.sleepSecs / 3600) : '<span class="text-amber-300 font-bold">未同期(下で補完)</span>';
       const hrvAuto = w.hrv ?? w.hrvSDNN;
       const hrvTxt = hrvAuto != null ? `${hrvAuto}ms` : '<span class="text-pink-300 font-bold">手入力必須</span>';
       el.innerHTML = `<span class="text-slate-400">自動同期 (${dt.slice(5)}):</span> RHR <strong class="text-white">${rhrTxt}</strong> / 体重 <strong class="text-white">${wTxt}</strong> / 睡眠 <strong class="text-sky-300">${slpTxt}</strong> / HRV ${hrvTxt}`;
+    }
+
+    function focusRhrInput() {
+      loadRingConnFormForDate(TODAY_REAL);
+      const card = document.getElementById('rc-quick-log-card');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => { document.getElementById('rc-rhr')?.focus(); }, 350);
     }
 
     function renderTodayTab(cond, primaryA) {
@@ -1682,6 +2043,8 @@
       pill.className = `inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-sm sm:text-base font-extrabold border ${vCls[cond.verdict]}`;
       pill.textContent = cond.title;
       document.getElementById('verdict-score').textContent = cond.score;
+
+      document.getElementById('rhr-missing-alert').classList.toggle('hidden', !cond.isRhrMissing);
 
       document.getElementById('verdict-5axis').innerHTML = cond.axes.map(ax => `
         <div class="p-2.5 rounded-xl border ${TONE_CLS[ax.tone]}">
@@ -1698,6 +2061,19 @@
       document.getElementById('verdict-3lines').innerHTML = cond.lines.map(l => `<p>• ${l}</p>`).join('');
       document.getElementById('verdict-action-box').className = `p-3.5 rounded-xl border flex items-start gap-2.5 ${vCls[cond.verdict]}`;
       document.getElementById('verdict-action').textContent = cond.action;
+
+      // Update 30-Day Verification buttons
+      const curVer = state.rcLogs[TODAY_REAL]?.verify || null;
+      const verLabels = { match: '記録済: ◎ 体感と一致', over: '記録済: △ 過保護(動けた)', miss: '記録済: ✕ 見逃し(限界)' };
+      document.getElementById('verify-status-text').textContent = curVer ? verLabels[curVer] : '今日の判定に対する実感を1タップで記録';
+      document.querySelectorAll('.ver-btn').forEach(b => {
+        const active = b.dataset.ver === curVer;
+        const activeCls = b.dataset.ver === 'match' ? 'border-emerald-400 bg-emerald-500/25 text-emerald-200'
+          : (b.dataset.ver === 'over' ? 'border-amber-400 bg-amber-500/25 text-amber-200' : 'border-rose-400 bg-rose-500/25 text-rose-200');
+        b.className = active
+          ? `ver-btn py-2 px-2 rounded-xl border text-xs font-extrabold transition active:scale-95 ${activeCls}`
+          : 'ver-btn py-2 px-2 rounded-xl border border-slate-700 bg-slate-900 text-xs font-bold text-slate-400 transition active:scale-95';
+      });
 
       document.getElementById('wx-loc-label').textContent = `📍 ${wx.city}`;
       const wxB = document.getElementById('wx-alert-badge');
@@ -2181,6 +2557,7 @@
       document.getElementById('rc-date').value = dt;
       const log = state.rcLogs[dt] || {};
       document.getElementById('rc-hrv').value = log.hrv ?? '';
+      document.getElementById('rc-rhr').value = log.rhr ?? '';
       document.getElementById('rc-sleep').value = log.sleepH ?? '';
       document.getElementById('rc-temp').value = log.temp ?? '';
       setSymptomSeverity(log.severity ?? 0);
@@ -2194,6 +2571,7 @@
       state.rcLogs[dt] = {
         ...prev,
         hrv: parseOptFloat('rc-hrv'),
+        rhr: parseOptFloat('rc-rhr'),
         sleepH: parseOptFloat('rc-sleep'),
         temp: parseOptFloat('rc-temp'),
         severity: state.rcSeverity,
@@ -2293,7 +2671,7 @@
     }
     function switchToDemoMode() { state.apiMode = 'demo'; localStorage.setItem(STORE.API_MODE, 'demo'); handleRefreshAll(); showToast('デモモードへ切替ました'); }
 
-    function exportBackupJSON() { copyTextReliable(JSON.stringify({ cycleCfg: state.cycleCfg, rcLogs: state.rcLogs, manualRaces: state.manualRaces, raceSupps: state.raceSupps, wxCfg: state.wxCfg }), 'バックアップJSONをコピーしました'); }
+    function exportBackupJSON() { copyTextReliable(JSON.stringify({ cycleCfg: state.cycleCfg, rcLogs: state.rcLogs, manualRaces: state.manualRaces, raceSupps: state.raceSupps, wxCfg: state.wxCfg, powerProfile: state.powerProfile }), 'バックアップJSONをコピーしました'); }
     function toggleImportArea() { document.getElementById('import-json-box').classList.toggle('hidden'); }
     function importBackupJSON() {
       try {
@@ -2303,6 +2681,7 @@
         if (d.manualRaces) { state.manualRaces = d.manualRaces; saveJSON(STORE.MANUAL_RACES, d.manualRaces); }
         if (d.raceSupps) { state.raceSupps = d.raceSupps; saveJSON(STORE.RACE_SUPPS, d.raceSupps); }
         if (d.wxCfg) { state.wxCfg = d.wxCfg; saveJSON(STORE.WX_CFG, d.wxCfg); }
+        if (d.powerProfile) { state.powerProfile = d.powerProfile; saveJSON(STORE.POWER_PROFILE, d.powerProfile); }
         handleRefreshAll(); showToast('データを復元しました');
       } catch (_) { showToast('JSON形式が正しくありません', true); }
     }
