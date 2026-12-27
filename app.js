@@ -1,5 +1,5 @@
 /**
- * バルバワークス 業務数値管理システム v2.9 — フロントエンド (app.js)
+ * バルバワークス 業務数値管理システム v2.9.1 — フロントエンド (app.js)
  *
  * 【最初に設定する場所】
  * 下の DEFAULT_GAS_API_URL に、Google Apps Script をウェブアプリとしてデプロイした際の
@@ -1307,6 +1307,13 @@ function ensureVirtualItems(items) {
   // 既存PDCA項目をすべて週次・月次まとめPDCA対応へ自動正規化（成る活PDCAは日次も有効化）
   // v2.6: 現預金(acc_cash)を週1→月1記入へ自動正規化（旧シート互換）
   list.forEach(it => {
+    if (it.item_id === 'acc_petty_use') {
+      it.input_type = 'rows_petty_use';
+    } else if (it.item_id === 'acc_petty_deposit') {
+      it.input_type = 'rows_petty_deposit';
+    } else if (it.item_id === 'staff_purchase_content') {
+      it.input_type = 'rows_staff_purchase';
+    }
     if (it.item_id === 'acc_cash') {
       it.in_day = false;
       it.in_week = false;
